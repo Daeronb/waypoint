@@ -165,10 +165,13 @@ input[type=range]{width:100%;accent-color:var(--sec)}
 .phead{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
 .phead b{font-family:var(--serif);font-size:1.05rem}
 .phead .prog{margin-left:auto;color:var(--muted);font-size:.8rem}
-.step{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:.87rem;cursor:pointer}
-.step input{accent-color:var(--ok);margin-top:3px;flex:none}
-.step .dep{display:block;color:var(--sec);font-size:.76rem;margin-top:2px}
-.step.done>span>b{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.step{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--line);font-size:.87rem;}
+.step input{accent-color:var(--ok);margin-top:3px;flex:none;width:18px;height:18px}
+.sbox{flex:none;padding:0 4px 4px 0;cursor:pointer}
+.stxt{flex:1;min-width:0}
+.stxt[role]{cursor:pointer}
+.step .dep{display:block;color:var(--sec);font-size:.82rem;margin-top:5px}
+.step.done .stxt>b{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
 
 /* playbooks */
 .bicon{display:inline-block;width:1.4em;text-align:center;color:var(--sec)}
@@ -194,3 +197,24 @@ input[type=range]{width:100%;accent-color:var(--sec)}
 #toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);
   padding:9px 16px;border-radius:10px;font-size:.85rem;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* v2: next-up card, timing tags, collapsed groups */
+.when{display:inline-block;color:var(--sec);font-size:.68rem;border:1px solid var(--line);border-radius:4px;padding:0 6px;white-space:nowrap;vertical-align:1px}
+.now .nowline{font-family:var(--serif);font-size:1.1rem;margin-bottom:4px}
+.nowrow{display:flex;gap:9px;align-items:baseline;padding:8px 0;border-top:1px dashed var(--line);font-size:.87rem;cursor:pointer}
+.nowrow .when,.nowrow .chip{flex:none}
+.pickfirm{display:block;color:var(--sec);font-size:.74rem;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line)}
+.pick[data-blend]{cursor:default}
+label.pickhead,.pickhead label{cursor:pointer}
+.more{background:none;border:1px dashed var(--line);border-radius:10px;color:var(--sec);font:inherit;font-size:.8rem;padding:10px 12px;text-align:left;cursor:pointer;width:100%}
+#sheet{max-height:88vh;overflow:auto}
+#sheet textarea{font-size:.72rem;resize:vertical}
+:focus-visible{outline:2px solid var(--sec);outline-offset:2px}
+.pick>input{align-self:flex-start;flex:none}
+.instog-lbl{flex:1;min-width:9em;color:var(--ink)}
+.instog-lbl .sub{display:block}
+
+/* two ways to leave (private estimate) */
+.way{padding:10px 0;border-top:1px dashed var(--line)}
+.lbl+.way{border-top:none;padding-top:2px}
+.way .btgl:disabled{color:var(--ok);cursor:default;opacity:1}
