@@ -218,3 +218,5 @@ label.pickhead,.pickhead label{cursor:pointer}
 .way{padding:10px 0;border-top:1px dashed var(--line)}
 .lbl+.way{border-top:none;padding-top:2px}
 .way .btgl:disabled{color:var(--ok);cursor:default;opacity:1}
+.asd{cursor:pointer}
+.asd input{accent-color:var(--sec);margin-right:6px}

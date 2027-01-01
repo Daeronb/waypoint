@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION='2.0.1';
+const APP_VERSION='2.0.2';
 const LS='waypoint:v1';            /* same key as v1.x on purpose: dials and checkmarks carry over, and survive a rollback */
 /* Seeds for the dials. Declared first: defaults() runs while this file loads. */
 const INFL_DEFAULT=2.3;
@@ -44,12 +44,12 @@ function cleanPlan(src,base){
 }
 function cleanSteps(o){const r={};if(o&&typeof o==='object')for(const k in o)if(o[k]===true)r[k]=true;return r;}
 function goodEst(e){return !!e&&isFinite(e.lo)&&isFinite(e.hi)&&/^\d{4}-\d\d-\d\d$/.test(e.asOf);}
-/* opts = ways to leave, each with its own pot and start month. aside = money that exists but is not in the pot. Both are optional and private: they only ever arrive by pasting. */
+/* opts = ways to leave, each with its own pot and start month. aside = money that exists next to the pot; on = counted in it after all. Both are optional and private: they only ever arrive by pasting. */
 function cleanEst(e){
   const num=v=>typeof v==='number'&&isFinite(v)&&v>=0&&v<=1e7,txt=v=>typeof v==='string'?v.slice(0,300):'',arr=v=>Array.isArray(v)?v.slice(0,6):[];
   return{lo:+e.lo,hi:+e.hi,asOf:e.asOf,how:txt(e.how),
     opts:arr(e.opts).filter(o=>o&&num(o.lo)&&num(o.mid)&&num(o.hi)&&isFinite(o.start)).map(o=>({n:txt(o.n),when:txt(o.when),lo:o.lo,mid:o.mid,hi:o.hi,start:Math.round(o.start/3)*3,why:txt(o.why)})),
-    aside:arr(e.aside).filter(a=>a&&num(a.v)).map(a=>({n:txt(a.n),v:a.v}))};
+    aside:arr(e.aside).filter(a=>a&&num(a.v)).map(a=>({n:txt(a.n),v:a.v,on:a.on===true}))};
 }
 function load(){try{const s=JSON.parse(localStorage.getItem(LS));return s?hydrate(s):defaults();}catch(e){return defaults();}}
 function save(){try{localStorage.setItem(LS,JSON.stringify(state));}catch(e){}}
@@ -235,24 +235,28 @@ function slider(label,id,valId,val,min,max,step,v,extra){return '<div class="slr
 function estLine(){const e=state.est;return e&&e.lo&&e.hi?'<div class="sub" id="prEst">Departure estimate of '+dayLabel(e.asOf)+': '+fmtK(e.lo)+'–'+fmtK(e.hi)+', without crypto'+(e.how?' · '+esc(e.how):'')+'</div>':'';}
 /* ---------- two ways to leave: shown only when the private estimate holds them ---------- */
 const GAP=()=>Math.max(0,state.plan.principal-state.plan.floor);
-function wayPlan(o){const p=state.plan,pr=Math.min(800000,Math.round(o.mid/5000)*5000);return{principal:pr,floor:Math.max(0,pr-GAP()),start:Math.max(START_MIN,Math.min(p.end-6,o.start))};}
+const asideIn=()=>((state.est&&state.est.aside)||[]).reduce((a,x)=>a+(x.on?x.v:0),0);
+/* rounded down to the dial step, so a way never promises more than the sum behind it */
+function wayPlan(o){const p=state.plan,pr=Math.min(800000,Math.floor((o.mid+asideIn())/5000)*5000);return{principal:pr,floor:Math.max(0,pr-GAP()),start:Math.max(START_MIN,Math.min(p.end-6,o.start))};}
 const wayOn=w=>['principal','floor','start'].every(k=>state.plan[k]===w[k]);
 function waysHtml(){
   const e=state.est;if(!e||!e.opts||!e.opts.length)return '';
-  const p=state.plan,y=currentYield();
+  const p=state.plan,y=currentYield(),add=asideIn();
   let h='<div class="lbl">When do you leave?</div>';
   e.opts.forEach((o,i)=>{const w=wayPlan(o),on=wayOn(w);
-    h+='<div class="way"><div class="pickhead"><b>'+esc(o.n)+'</b><span class="num">'+fmtE(monthlyBudget(w.principal,w.floor,y,p.end-w.start))+'/mo</span></div><div class="sub">Leave around '+endLabel(w.start)+(o.when?' · '+esc(o.when):'')+'</div><div class="sub num">Pot '+fmtK(o.lo)+'–'+fmtK(o.hi)+', middle '+fmtK(w.principal)+' · '+fmtK(w.floor)+' left at the end</div>'+(o.why?'<div class="sub">'+esc(o.why)+'</div>':'')+'<button type="button" class="btgl" data-way="'+i+'"'+(on?' disabled':'')+'>'+(on?'✓ on the dials now':'▸ put this on the dials')+'</button></div>';});
+    h+='<div class="way"><div class="pickhead"><b>'+esc(o.n)+'</b><span class="num">'+fmtE(monthlyBudget(w.principal,w.floor,y,p.end-w.start))+'/mo</span></div><div class="sub">Leave around '+endLabel(w.start)+(o.when?' · '+esc(o.when):'')+'</div><div class="sub num">Pot '+fmtK(o.lo+add)+'–'+fmtK(o.hi+add)+', middle '+fmtK(w.principal)+' · '+fmtK(w.floor)+' left at the end</div>'+(o.why?'<div class="sub">'+esc(o.why)+'</div>':'')+'<button type="button" class="btgl" data-way="'+i+'"'+(on?' disabled':'')+'>'+(on?'✓ on the dials now':'▸ put this on the dials')+'</button></div>';});
   if(ui.before)h+='<button type="button" class="btgl" id="wayBack">↩ back to my own dials</button>';
-  if(e.aside&&e.aside.length){const sum=e.aside.reduce((a,x)=>a+x.v,0);
-    h+='<div class="lbl sect">Not in the pot</div>'+e.aside.map(a=>'<div class="lrow"><span>'+esc(a.n)+'</span><span class="num">'+fmtE(a.v)+'</span></div>').join('');
-    h+='<div class="foot">In your mix this '+fmtE(sum)+' would pay about '+fmtE(sum*y/1200)+' a month in yield. That is the price of keeping it free.</div>';}
-  return h+'<div class="foot">Same mix, same plan end, and the same distance between pot and floor as on your dials. Estimate of '+dayLabel(e.asOf)+'.</div>';
+  if(e.aside&&e.aside.length){const out=e.aside.reduce((a,x)=>a+x.v,0)-add;
+    h+='<div class="lbl sect">Count this in the pot?</div>'+e.aside.map((a,i)=>'<label class="lrow asd"><span><input type="checkbox" data-aside="'+i+'"'+(a.on?' checked':'')+'> '+esc(a.n)+'</span><span class="num">'+fmtE(a.v)+'</span></label>').join('');
+    h+='<div class="foot">'+(out>0?fmtE(out)+' stays outside the pot. In your mix it would pay about '+fmtE(out*y/1200)+' a month in yield. ':'All of it is in the pot now, so it is no longer free to buy something else with. ')+'The same euro cannot do both.</div>';}
+  return h+'<div class="foot">Same mix, same plan end, and the same distance between pot and floor as on your dials. Pots are rounded down to €5k. Estimate of '+dayLabel(e.asOf)+'.</div>';
 }
 function renderWays(){
   const el=$('#ways');if(!el)return;const h=waysHtml();el.innerHTML=h;el.hidden=!h;
   const go=()=>{save();renderEngine();renderRest();};
   $$('#ways [data-way]').forEach(b=>b.onclick=()=>{const p=state.plan,w=wayPlan(state.est.opts[+b.dataset.way]);if(!ui.before)ui.before={principal:p.principal,floor:p.floor,start:p.start};Object.assign(p,w);go();toast('Dials set');});
+  $$('#ways [data-aside]').forEach(b=>b.onchange=()=>{const i=+b.dataset.aside,was=state.est.opts.findIndex(o=>wayOn(wayPlan(o)));   /* a way that is on the dials follows the switch */
+    state.est.aside[i].on=b.checked;if(was>=0)Object.assign(state.plan,wayPlan(state.est.opts[was]));go();const f=$('#ways [data-aside="'+i+'"]');if(f)f.focus({preventScroll:true});});
   const k=$('#wayBack');if(k)k.onclick=()=>{Object.assign(state.plan,ui.before);ui.before=null;go();toast('Your own dials are back');};
 }
 function renderEngine(){

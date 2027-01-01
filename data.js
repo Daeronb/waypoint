@@ -2,7 +2,7 @@
 /* Waypoint data layer, v2. Only what is true now: build history lives in waypoint/archive (not published).
    This file is PUBLIC on GitHub Pages: no balances, no account details, no purchase history in here.
    Your own figures (departure estimate) come in through Menu → Backup and restore, and stay in the browser. */
-const DATA_VERSION='2.0.1';   /* must equal APP_VERSION in app.js: the app warns when only half an update has arrived */
+const DATA_VERSION='2.0.2';   /* must equal APP_VERSION in app.js: the app warns when only half an update has arrived */
 const DATA_STAMP='2027-01-01';
 const ECB_STAMP={dfr:2.75,asOf:'2027-01-01',note:'The ECB raised rates to 2.75% on 17 Dec 2026, effective 23 Dec. Its December projections put inflation at 3.1% in 2027, 2.3% in 2028 and 2.0% in 2029.'};
 const MMF_SPREAD=-0.08;   /* money-market ETF yield ≈ ECB deposit rate − 0.08 */
